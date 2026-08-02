@@ -1,0 +1,38 @@
+server:
+  applicationConnectors:
+    - type: http
+      port: ${APP_PORT:-8080}
+  adminConnectors:
+    - type: http
+      port: ${ADMIN_PORT:-8081}
+
+logging:
+  level: INFO
+  loggers:
+    one.vpl.taskservice: INFO
+    org.eclipse.jetty: WARN
+  appenders:
+    - type: console
+      # Полный query string намеренно не логируется: в /ws/jobs передается токен.
+      logFormat: "%d{ISO8601} [%thread] %-5level %logger{36} - %msg%n"
+
+database:
+  driverClass: org.postgresql.Driver
+  user: ${DB_USER:-taskservice}
+  password: ${DB_PASSWORD:-taskservice}
+  url: ${DB_URL:-jdbc:postgresql://localhost:5433/taskservice}
+  properties:
+    charSet: UTF-8
+  maxWaitForConnection: 5s
+  validationQuery: "SELECT 1"
+  validationQueryTimeout: 3s
+  minSize: 2
+  maxSize: 16
+  checkConnectionWhileIdle: true
+  evictionInterval: 10s
+  minIdleTime: 1 minute
+
+jobExecutor:
+  poolSize: ${JOB_POOL_SIZE:-4}
+  queueCapacity: ${JOB_QUEUE_CAPACITY:-16}
+  shutdownTimeoutSeconds: ${JOB_SHUTDOWN_TIMEOUT_SECONDS:-30}

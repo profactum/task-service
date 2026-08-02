@@ -1,0 +1,86 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'one.vpl'
+version = '1.0.0'
+
+// Единая версия всех модулей Dropwizard. Модули Dropwizard объявляются
+// ТОЛЬКО через эту переменную, версии не смешиваются.
+ext {
+    dropwizardVersion = '5.0.1'
+    // Jetty, поставляемый Dropwizard 5.0.1 (Jetty 12.1.x, EE10-вариант).
+    // Используется только для WebSocket-модулей, которых нет в поставке Dropwizard.
+    jettyVersion = '12.1.5'
+    postgresqlVersion = '42.7.5'
+    bcryptVersion = '0.10.2'
+    junitVersion = '5.11.4'
+    mockitoVersion = '5.14.2'
+    testcontainersVersion = '1.21.4'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+application {
+    mainClass = 'one.vpl.taskservice.TaskServiceApplication'
+}
+
+dependencies {
+    // BOM Dropwizard: фиксирует согласованные версии Jetty, Jersey, Jackson,
+    // JDBI3, Liquibase, Metrics. Эти версии вручную НЕ переопределяются.
+    implementation platform("io.dropwizard:dropwizard-dependencies:${dropwizardVersion}")
+    implementation platform("io.dropwizard:dropwizard-bom:${dropwizardVersion}")
+
+    implementation "io.dropwizard:dropwizard-core:${dropwizardVersion}"
+    implementation "io.dropwizard:dropwizard-jdbi3:${dropwizardVersion}"
+    implementation "io.dropwizard:dropwizard-migrations:${dropwizardVersion}"
+
+    // JDBI SQL Object API
+    implementation 'org.jdbi:jdbi3-core'
+    implementation 'org.jdbi:jdbi3-sqlobject'
+
+    // Нативный WebSocket API Jetty 12 для среды Servlet/EE10.
+    // Это НЕ jakarta.websocket (JSR-356) и НЕ API Jetty 9-11.
+    implementation "org.eclipse.jetty.websocket:jetty-websocket-jetty-api:${jettyVersion}"
+    implementation "org.eclipse.jetty.ee10.websocket:jetty-ee10-websocket-jetty-server:${jettyVersion}"
+
+    implementation "org.postgresql:postgresql:${postgresqlVersion}"
+    implementation "at.favre.lib:bcrypt:${bcryptVersion}"
+
+    testImplementation platform("org.junit:junit-bom:${junitVersion}")
+    testImplementation platform("org.testcontainers:testcontainers-bom:${testcontainersVersion}")
+
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation "org.mockito:mockito-core:${mockitoVersion}"
+    testImplementation "io.dropwizard:dropwizard-testing:${dropwizardVersion}"
+    testImplementation 'org.testcontainers:testcontainers'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:postgresql'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-parameters'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+    }
+}
+
+tasks.named('run') {
+    // ./gradlew run --args="server config.yml"
+    workingDir = rootProject.projectDir
+}
