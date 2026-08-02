@@ -267,8 +267,10 @@ wscat -c "ws://localhost:8080/ws/jobs?token=$TOKEN"
 
 События приходят на каждый шаг прогресса:
 
-```json
+```json1
 {"jobId":"...","status":"RUNNING","progress":45,"updatedAt":"2026-01-01T10:00:00Z"}
+```
+```json2
 {"jobId":"...","status":"FAILED","progress":45,"updatedAt":"...","errorMessage":"..."}
 ```
 

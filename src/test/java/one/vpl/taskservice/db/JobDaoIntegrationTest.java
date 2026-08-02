@@ -94,12 +94,12 @@ class JobDaoIntegrationTest {
         List<Job> ownerJobs = jobDao.listByUser(owner);
 
         assertEquals(1, ownerJobs.size());
-        assertEquals(ownerJob, ownerJobs.get(0).id());
-        assertEquals(JobStatus.PENDING, ownerJobs.get(0).status());
+        assertEquals(ownerJob, ownerJobs.getFirst().id());
+        assertEquals(JobStatus.PENDING, ownerJobs.getFirst().status());
 
         List<Job> strangerJobs = jobDao.listByUser(stranger);
         assertEquals(1, strangerJobs.size());
-        assertEquals(strangerJob, strangerJobs.get(0).id());
+        assertEquals(strangerJob, strangerJobs.getFirst().id());
     }
 
     @Test

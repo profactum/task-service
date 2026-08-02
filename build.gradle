@@ -13,7 +13,7 @@ ext {
     // Jetty, поставляемый Dropwizard 5.0.1 (Jetty 12.1.x, EE10-вариант).
     // Используется только для WebSocket-модулей, которых нет в поставке Dropwizard.
     jettyVersion = '12.1.5'
-    postgresqlVersion = '42.7.5'
+    postgresqlVersion = '42.7.12'
     bcryptVersion = '0.10.2'
     junitVersion = '5.11.4'
     mockitoVersion = '5.14.2'
