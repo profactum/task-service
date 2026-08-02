@@ -19,7 +19,7 @@ logging:
 database:
   driverClass: org.postgresql.Driver
   user: ${DB_USER:-taskservice}
-  password: ${DB_PASSWORD:-taskservice}
+  password: ${DB_PASSWORD}
   url: ${DB_URL:-jdbc:postgresql://localhost:5433/taskservice}
   properties:
     charSet: UTF-8
