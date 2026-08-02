@@ -1,0 +1,141 @@
+### Task-service API requests
+### Открывается в IntelliJ IDEA (встроенный HTTP Client), запросы можно
+### выполнять по одному кликом на зелёный треугольник слева от каждого.
+### Перед первым запуском поднимите приложение: см. README, разделы 3 и 6.
+
+@baseUrl = http://localhost:8080
+@adminUrl = http://localhost:8081
+
+
+### 1. Health check (admin port)
+GET {{adminUrl}}/healthcheck
+
+
+### 2. Регистрация пользователя Alice
+# @name registerAlice
+POST {{baseUrl}}/api/users/register
+Content-Type: application/json
+
+{
+  "login": "alice",
+  "password": "alice-password"
+}
+
+
+### 3. Регистрация пользователя Bob
+# @name registerBob
+POST {{baseUrl}}/api/users/register
+Content-Type: application/json
+
+{
+  "login": "bob",
+  "password": "bob-password"
+}
+
+
+### 4. Логин Alice — токен сохраняется в переменную для следующих запросов
+# @name loginAlice
+POST {{baseUrl}}/api/users/login
+Content-Type: application/json
+
+{
+  "login": "alice",
+  "password": "alice-password"
+}
+
+> {%
+    client.global.set("tokenAlice", response.body.token);
+%}
+
+
+### 5. Логин Bob — токен сохраняется в переменную для следующих запросов
+# @name loginBob
+POST {{baseUrl}}/api/users/login
+Content-Type: application/json
+
+{
+  "login": "bob",
+  "password": "bob-password"
+}
+
+> {%
+    client.global.set("tokenBob", response.body.token);
+%}
+
+
+### 6. Alice создаёт задание — ожидаем 202 Accepted + заголовок Location
+# @name createJobAlice
+POST {{baseUrl}}/api/jobs
+Authorization: Bearer {{tokenAlice}}
+
+> {%
+    client.global.set("jobIdAlice", response.body.jobId);
+%}
+
+
+### 7. Bob создаёт своё задание
+# @name createJobBob
+POST {{baseUrl}}/api/jobs
+Authorization: Bearer {{tokenBob}}
+
+> {%
+    client.global.set("jobIdBob", response.body.jobId);
+%}
+
+
+### 8. Alice запрашивает список своих заданий
+GET {{baseUrl}}/api/jobs
+Authorization: Bearer {{tokenAlice}}
+
+
+### 9. Alice запрашивает своё задание по id (прогресс меняется на глазах
+### в течение ~20 секунд, выполняйте повторно)
+GET {{baseUrl}}/api/jobs/{{jobIdAlice}}
+Authorization: Bearer {{tokenAlice}}
+
+
+### 10. Проверка изоляции: Alice запрашивает задание Bob — ожидаем 404
+GET {{baseUrl}}/api/jobs/{{jobIdBob}}
+Authorization: Bearer {{tokenAlice}}
+
+
+### 11. Запрос без токена — ожидаем 401 INVALID_TOKEN
+GET {{baseUrl}}/api/jobs
+
+
+### 12. Запрос с заведомо неверным токеном — ожидаем 401 INVALID_TOKEN
+GET {{baseUrl}}/api/jobs
+Authorization: Bearer this-token-does-not-exist
+
+
+### 13. Повторная регистрация существующего логина — ожидаем 409 LOGIN_ALREADY_EXISTS
+POST {{baseUrl}}/api/users/register
+Content-Type: application/json
+
+{
+  "login": "alice",
+  "password": "another-password"
+}
+
+
+### 14. Неверный пароль при логине — ожидаем 401 INVALID_CREDENTIALS
+POST {{baseUrl}}/api/users/login
+Content-Type: application/json
+
+{
+  "login": "alice",
+  "password": "wrong-password"
+}
+
+
+### 15. Некорректный формат jobId — трактуется как 404, а не 400
+### (сервер не должен различать "не найдено" и "синтаксически неверно")
+GET {{baseUrl}}/api/jobs/not-a-valid-uuid
+Authorization: Bearer {{tokenAlice}}
+
+
+###############################################################################
+# Проверка WebSocket и переполнения executor'а — через HTTP-клиент недоступна.
+# Смотрите README, разделы 8-9: там пошаговая инструкция для wscat/websocat
+# и сценарий проверки 503 EXECUTOR_CAPACITY_EXCEEDED.
+###############################################################################
