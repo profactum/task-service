@@ -16,12 +16,12 @@ import java.util.UUID;
 
 /**
  * Аутентификация выполняется ДО создания WebSocket-сессии.
- *
+ * <p>
  * Контракт JettyWebSocketCreator: если вернуть null, соединение не апгрейдится,
  * и creator сам обязан сформировать HTTP-ответ. Поэтому при недействительном
  * токене возвращается HTTP 401 и WebSocket-сессия не создается и не регистрируется
  * в реестре — до onWebSocketOpen дело не доходит.
- *
+ * <p>
  * Токен приходит query-параметром (демонстрационное упрощение), поэтому полный
  * query string нигде не логируется.
  */
@@ -40,7 +40,18 @@ public class JobWebSocketCreator implements JettyWebSocketCreator {
 
     @Override
     public Object createWebSocket(JettyServerUpgradeRequest request, JettyServerUpgradeResponse response) {
-        Optional<UUID> userId = extractToken(request.getRequestURI()).flatMap(authenticator::authenticate);
+        Optional<UUID> userId;
+        try {
+            userId = extractToken(request.getRequestURI()).flatMap(authenticator::authenticate);
+        } catch (RuntimeException e) {
+            LOG.warn("WebSocket upgrade failed due to authentication backend error: {}", e.toString());
+            try {
+                response.sendError(503, "Service Unavailable");
+            } catch (IOException ioException) {
+                LOG.warn("Failed to send 503 response for WebSocket upgrade: {}", ioException.toString());
+            }
+            return null;
+        }
 
         if (userId.isEmpty()) {
             LOG.info("Rejected WebSocket upgrade: missing or invalid token");
