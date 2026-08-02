@@ -47,7 +47,7 @@ public class TaskServiceApplication extends Application<TaskServiceConfiguration
                 bootstrap.getConfigurationSourceProvider(),
                 new EnvironmentVariableSubstitutor(false)));
 
-        bootstrap.addBundle(new MigrationsBundle<TaskServiceConfiguration>() {
+        bootstrap.addBundle(new MigrationsBundle<>() {
             @Override
             public DataSourceFactory getDataSourceFactory(TaskServiceConfiguration configuration) {
                 return configuration.getDatabase();
